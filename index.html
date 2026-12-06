@@ -67,7 +67,7 @@
                 <div class="results-header">
                     <div>
                         <h2>Student list</h2>
-                        <p class="results-info" id="resultsInfo" aria-live="polite"></p>
+                        <p class="results-info" id="resultsInfo"></p>
                     </div>
                 </div>
 
@@ -87,26 +87,23 @@
                     </label>
                 </div>
 
-                <div class="filters" aria-label="Filter by result">
-                    <button type="button" class="filter is-active" data-filter="all" aria-pressed="true">All</button>
-                    <button type="button" class="filter" data-filter="passed" aria-pressed="false">Passed</button>
-                    <button type="button" class="filter" data-filter="focus" aria-pressed="false">Needs focus</button>
+                <div class="filters" role="tablist" aria-label="Filter by result">
+                    <button type="button" class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+                    <button type="button" class="filter" data-filter="passed" role="tab" aria-selected="false">Passed</button>
+                    <button type="button" class="filter" data-filter="focus" role="tab" aria-selected="false">Needs focus</button>
                 </div>
 
-                <p class="loading" id="loadingState">Loading class list&hellip;</p>
                 <ul id="resultsList"></ul>
                 <p class="empty" id="emptyState" hidden></p>
             </section>
         </div>
     </div>
 
-    <div class="toast" id="toast" hidden role="status">
+    <div class="toast" id="toast" hidden>
         <span id="toastMessage"></span>
         <button type="button" id="toastAction" hidden>Undo</button>
     </div>
 
-    <script src="data.js"></script>
-    <script src="logic.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

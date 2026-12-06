@@ -1,15 +1,21 @@
 const STORAGE_KEY = "student-results";
+const PASS_MARK = 50;
 
-const {
-    BANDS,
-    clampMarks,
-    isPassed,
-    bandFor,
-    nextId,
-    rankFor,
-    visibleStudents,
-    summarize
-} = StudentLogic;
+const SEED = [
+    { id: 1, name: "Akshay", marks: 75 },
+    { id: 2, name: "Vignesh", marks: 42 },
+    { id: 3, name: "Shiva", marks: 90 },
+    { id: 4, name: "Vaishnavi", marks: 50 },
+    { id: 5, name: "Akka", marks: 35 }
+];
+
+const BANDS = [
+    { id: "distinction", label: "Distinction", min: 90, max: 100 },
+    { id: "merit", label: "Merit", min: 75, max: 89 },
+    { id: "credit", label: "Credit", min: 60, max: 74 },
+    { id: "pass", label: "Pass", min: 51, max: 59 },
+    { id: "focus", label: "Needs focus", min: 0, max: 50 }
+];
 
 let students = loadStudents();
 let filter = "all";
@@ -37,11 +43,11 @@ function loadStudents() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-            return SEED_STUDENTS.map((student) => ({ ...student }));
+            return SEED.map((student) => ({ ...student }));
         }
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) {
-            return SEED_STUDENTS.map((student) => ({ ...student }));
+            return SEED.map((student) => ({ ...student }));
         }
         return parsed
             .filter((student) => student && typeof student.name === "string" && Number.isFinite(student.marks))
@@ -52,7 +58,7 @@ function loadStudents() {
             }))
             .filter((student) => student.name);
     } catch {
-        return SEED_STUDENTS.map((student) => ({ ...student }));
+        return SEED.map((student) => ({ ...student }));
     }
 }
 
@@ -60,11 +66,63 @@ function saveStudents() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
 }
 
-function renderStats() {
-    const stats = summarize(students);
-    document.getElementById("statCount").textContent = String(stats.count);
+function clampMarks(value) {
+    return Math.min(100, Math.max(0, Math.round(Number(value))));
+}
 
-    if (stats.count === 0) {
+function isPassed(marks) {
+    return marks > PASS_MARK;
+}
+
+function bandFor(marks) {
+    return BANDS.find((band) => marks >= band.min && marks <= band.max) || BANDS[BANDS.length - 1];
+}
+
+function nextId() {
+    return students.reduce((max, student) => Math.max(max, student.id), 0) + 1;
+}
+
+function rankFor(id) {
+    const ordered = [...students].sort((a, b) => b.marks - a.marks || a.name.localeCompare(b.name));
+    const student = students.find((item) => item.id === id);
+    if (!student) {
+        return 1;
+    }
+    const ahead = ordered.filter((item) => item.marks > student.marks).length;
+    return ahead + 1;
+}
+
+function visibleStudents() {
+    const needle = query.trim().toLowerCase();
+    let list = students.filter((student) => {
+        const matchesQuery = student.name.toLowerCase().includes(needle);
+        const matchesFilter = filter === "all"
+            || (filter === "passed" && isPassed(student.marks))
+            || (filter === "focus" && !isPassed(student.marks));
+        return matchesQuery && matchesFilter;
+    });
+
+    list.sort((a, b) => {
+        if (sort === "name") {
+            return a.name.localeCompare(b.name);
+        }
+        if (sort === "marks-asc") {
+            return a.marks - b.marks || a.name.localeCompare(b.name);
+        }
+        if (sort === "recent") {
+            return b.id - a.id;
+        }
+        return b.marks - a.marks || a.name.localeCompare(b.name);
+    });
+
+    return list;
+}
+
+function renderStats() {
+    const count = students.length;
+    document.getElementById("statCount").textContent = String(count);
+
+    if (count === 0) {
         document.getElementById("statAverage").textContent = "—";
         document.getElementById("statPassRate").textContent = "—";
         document.getElementById("statHighest").textContent = "—";
@@ -73,10 +131,15 @@ function renderStats() {
         return;
     }
 
-    document.getElementById("statAverage").textContent = `${stats.average.toFixed(1)}%`;
-    document.getElementById("statPassRate").textContent = `${stats.passRate}%`;
-    document.getElementById("statHighest").textContent = String(stats.top.marks);
-    document.getElementById("statHighestName").textContent = stats.top.name;
+    const total = students.reduce((sum, student) => sum + student.marks, 0);
+    const average = total / count;
+    const passed = students.filter((student) => isPassed(student.marks)).length;
+    const top = [...students].sort((a, b) => b.marks - a.marks)[0];
+
+    document.getElementById("statAverage").textContent = `${average.toFixed(1)}%`;
+    document.getElementById("statPassRate").textContent = `${Math.round((passed / count) * 100)}%`;
+    document.getElementById("statHighest").textContent = String(top.marks);
+    document.getElementById("statHighestName").textContent = top.name;
     renderBands();
 }
 
@@ -122,7 +185,7 @@ function renderBands() {
 }
 
 function renderList() {
-    const list = visibleStudents(students, { query, filter, sort });
+    const list = visibleStudents();
     resultsList.replaceChildren();
 
     const shown = list.length;
@@ -166,7 +229,7 @@ function buildCard(student) {
 
     const meta = document.createElement("div");
     meta.className = "student-id";
-    meta.textContent = `Rank ${rankFor(student.id, students)} · Student #${student.id} · ${band.label}`;
+    meta.textContent = `Rank ${rankFor(student.id)} · Student #${student.id} · ${band.label}`;
 
     const meter = document.createElement("div");
     meter.className = "meter";
@@ -348,7 +411,7 @@ function removeStudent(id) {
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     clearFieldErrors();
-
+    
     const name = nameInput.value.trim();
     const marks = Number(marksInput.value);
     let valid = true;
@@ -371,7 +434,7 @@ form.addEventListener("submit", (event) => {
     }
 
     students.push({
-        id: nextId(students),
+        id: nextId(),
         name,
         marks: clampMarks(marks)
     });
@@ -398,14 +461,14 @@ document.querySelectorAll(".filter").forEach((button) => {
         document.querySelectorAll(".filter").forEach((item) => {
             const active = item === button;
             item.classList.toggle("is-active", active);
-            item.setAttribute("aria-pressed", String(active));
+            item.setAttribute("aria-selected", String(active));
         });
         renderList();
     });
 });
 
 document.getElementById("resetButton").addEventListener("click", () => {
-    students = SEED_STUDENTS.map((student) => ({ ...student }));
+    students = SEED.map((student) => ({ ...student }));
     editingId = null;
     undoStudent = null;
     query = "";
@@ -416,7 +479,7 @@ document.getElementById("resetButton").addEventListener("click", () => {
     document.querySelectorAll(".filter").forEach((item) => {
         const active = item.dataset.filter === "all";
         item.classList.toggle("is-active", active);
-        item.setAttribute("aria-pressed", String(active));
+        item.setAttribute("aria-selected", String(active));
     });
     saveStudents();
     render();
@@ -434,4 +497,3 @@ marksInput.addEventListener("input", () => {
 });
 
 render();
-document.getElementById("loadingState").hidden = true;
