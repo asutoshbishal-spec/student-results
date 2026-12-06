@@ -411,7 +411,7 @@ function removeStudent(id) {
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     clearFieldErrors();
-
+    
     const name = nameInput.value.trim();
     const marks = Number(marksInput.value);
     let valid = true;
