@@ -4,37 +4,106 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Results</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,650&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Student Results</h1>
-        <p class="subtitle">Add students and view their marks.</p>
-        
-        <div class="main-content">
-            <div class="form-container">
+    <div class="page">
+        <header class="masthead">
+            <p class="eyebrow">Class ledger</p>
+            <h1>Student Results</h1>
+            <p class="subtitle">Record marks, see who is on track, and keep the class list on this device.</p>
+        </header>
+
+        <section class="stats" aria-label="Class summary">
+            <article class="stat">
+                <p class="stat-label">Students</p>
+                <p class="stat-value" id="statCount">0</p>
+            </article>
+            <article class="stat">
+                <p class="stat-label">Average</p>
+                <p class="stat-value" id="statAverage">—</p>
+            </article>
+            <article class="stat">
+                <p class="stat-label">Pass rate</p>
+                <p class="stat-value" id="statPassRate">—</p>
+            </article>
+            <article class="stat">
+                <p class="stat-label">Highest</p>
+                <p class="stat-value" id="statHighest">—</p>
+                <p class="stat-note" id="statHighestName"></p>
+            </article>
+        </section>
+
+        <section class="bands" aria-label="Grade distribution">
+            <h2 class="sr-only">Grade distribution</h2>
+            <div class="band-track" id="bandTrack"></div>
+            <ul class="band-legend" id="bandLegend"></ul>
+        </section>
+
+        <div class="layout">
+            <section class="panel form-panel">
                 <h2>Add student</h2>
-                <form>
-                    <label for="studentName">Name</label>
-                    <input type="text" id="studentName" name="studentName" placeholder="Student name" required>
-                    
-                    <label for="marks">Marks</label>
-                    <input type="number" id="marks" name="marks" placeholder="0 to 100" required>
-                    
-                    <button type="button" id="addButton">Add student</button>
+                <form id="studentForm" novalidate>
+                    <div class="field">
+                        <label for="studentName">Name</label>
+                        <input type="text" id="studentName" name="studentName" placeholder="Student name" autocomplete="off" maxlength="60">
+                        <p class="field-error" id="nameError" role="alert"></p>
+                    </div>
+                    <div class="field">
+                        <label for="marks">Marks</label>
+                        <input type="number" id="marks" name="marks" placeholder="0 to 100" min="0" max="100" inputmode="numeric">
+                        <p class="field-error" id="marksError" role="alert"></p>
+                    </div>
+                    <button type="submit" id="addButton">Add student</button>
+                    <p class="pass-note">A mark above 50 is a pass. Grades run from Distinction to Needs focus.</p>
                 </form>
-            </div>
-            
-            <div id="resultsContainer">
+                <button type="button" class="text-button" id="resetButton">Restore sample class</button>
+            </section>
+
+            <section class="panel results-panel" id="resultsContainer">
                 <div class="results-header">
-                    <h2>Student list</h2>
-                    <button type="button" id="showPassedButton">Show passed</button>
+                    <div>
+                        <h2>Student list</h2>
+                        <p class="results-info" id="resultsInfo"></p>
+                    </div>
                 </div>
-                <div class="results-info" id="resultsInfo"></div>
+
+                <div class="toolbar">
+                    <label class="search">
+                        <span class="sr-only">Search students</span>
+                        <input type="search" id="searchInput" placeholder="Search by name">
+                    </label>
+                    <label class="sort">
+                        <span class="sr-only">Sort students</span>
+                        <select id="sortSelect">
+                            <option value="marks-desc">Highest marks</option>
+                            <option value="marks-asc">Lowest marks</option>
+                            <option value="name">Name A–Z</option>
+                            <option value="recent">Recently added</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="filters" role="tablist" aria-label="Filter by result">
+                    <button type="button" class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+                    <button type="button" class="filter" data-filter="passed" role="tab" aria-selected="false">Passed</button>
+                    <button type="button" class="filter" data-filter="focus" role="tab" aria-selected="false">Needs focus</button>
+                </div>
+
                 <ul id="resultsList"></ul>
-            </div>
+                <p class="empty" id="emptyState" hidden></p>
+            </section>
         </div>
     </div>
+
+    <div class="toast" id="toast" hidden>
+        <span id="toastMessage"></span>
+        <button type="button" id="toastAction" hidden>Undo</button>
+    </div>
+
     <script src="script.js"></script>
 </body>
 </html>
